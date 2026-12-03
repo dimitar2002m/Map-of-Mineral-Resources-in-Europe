@@ -149,24 +149,9 @@
       opacity: .92;
     }
 
-    /* Легенда върху картата */
-    .map-legend {
-      background: rgba(255,255,255,.96); color: var(--text); border-radius: 12px;
-      box-shadow: var(--shadow); padding: 10px 12px;
-      font-size: 12px; line-height: 1.35; max-width: 260px; max-height: 42vh; overflow-y: auto;
-      border: 1px solid rgba(0,0,0,.06); backdrop-filter: blur(6px);
-    }
-    .map-legend summary {
-      font-weight: 700; font-size: 13px; cursor: pointer; color: #0d2b4a;
-      list-style: none;
-    }
-    .map-legend summary::-webkit-details-marker { display: none; }
-    .map-legend .lg-title {
-      font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em;
-      color: var(--muted); margin: 10px 0 4px; font-weight: 700;
-    }
-    .lg-row { display: flex; align-items: center; gap: 7px; margin: 4px 0; }
-    .lg-row svg { flex: 0 0 auto; }
+    /* Значимост: два размера на символа под статусите */
+    .sig { display: flex; flex-wrap: wrap; gap: 8px 16px; padding: 2px 4px 0; }
+    .sig-item { display: flex; align-items: center; gap: 7px; font-size: .8rem; color: var(--muted); }
 
     /* Контроли на Leaflet */
     .leaflet-control-zoom a {
@@ -243,7 +228,7 @@
           <label><input type="radio" name="base" value="esri"> Esri топо</label>
           <label><input type="radio" name="base" value="carto"> CARTO Voyager</label>
         </div>
-        <p class="base-note">Политическата карта показва реалните граници и имената на държавите на български. Всички подложки изискват интернет. Улична (OSM) работи само на адрес в интернет, не от файл на компютъра.</p>
+        <p class="base-note">Политическата карта показва реалните граници и имената на държавите на български. Всички подложки изискват интернет. Улична (OSM) се зарежда само на адрес в интернет (например GitHub Pages); от файл на компютъра се показва политическата карта.</p>
       </div>
 
       <div class="section">
@@ -258,8 +243,10 @@
       </div>
 
       <p class="note">
-        Координатите са ориентировъчни (център на находището или рудника). Статусите може да не са актуални.
-        Списъкът е подбор на важни находища, не пълен кадастър. Вижте README.md за източниците.
+        Координатите са ориентировъчни и отбелязват центъра на находището или рудника.
+        Статусите са проверени през ноември 2026 г. и могат да се променят.
+        Картата показва подбор на важни находища, а не пълен кадастър.
+        Източници: публична информация на операторите, геоложки служби и справочни издания.
       </p>
     </aside>
 
@@ -491,33 +478,6 @@
 
       var markersLayer = L.layerGroup().addTo(map);
 
-      // ----- Легенда върху картата -----
-      var legend = L.control({ position: 'bottomleft' });
-      legend.onAdd = function () {
-        var div = L.DomUtil.create('div', 'map-legend');
-        L.DomEvent.disableClickPropagation(div);
-        L.DomEvent.disableScrollPropagation(div);
-        var resRows = Object.keys(C).map(function (k) {
-          return '<div class="lg-row">' + catSymbol(k, 18) + '<span>' + esc(C[k].label) + '</span></div>';
-        }).join('');
-        var stRows = ['active', 'declining', 'closed', 'project'].map(function (s) {
-          return '<div class="lg-row">' + symbolSvg({ shape: 'circle', color: '#4a4f55', ink: '#fff', status: s, px: 18 }) +
-            '<span>' + esc(S[s]) + '</span></div>';
-        }).join('');
-        div.innerHTML =
-          '<details' + (window.innerWidth >= 760 ? ' open' : '') + '><summary>Легенда</summary>' +
-            '<div class="lg-title">Ресурс</div>' + resRows +
-            '<div class="lg-title">Статус</div>' + stRows +
-            '<div class="lg-title">Значимост</div>' +
-            '<div class="lg-row">' + symbolSvg({ shape: 'circle', color: '#4a4f55', ink: '#fff', status: 'active', px: 26 }) +
-              '<span>голямо европейско значение</span></div>' +
-            '<div class="lg-row">' + symbolSvg({ shape: 'circle', color: '#4a4f55', ink: '#fff', status: 'active', px: 18 }) +
-              '<span>значимо за държавата</span></div>' +
-          '</details>';
-        return div;
-      };
-      legend.addTo(map);
-
       // ----- Маркери (символи) -----
       function markerIcon(d) {
         var px = d.imp >= 3 ? 30 : 22;
@@ -654,10 +614,23 @@
         label.className = 'cat';
         label.innerHTML =
           '<input type="checkbox" checked data-status="' + k + '">' +
+          '<span class="ic">' + symbolSvg({ shape: 'circle', color: '#4a4f55', ink: '#fff', status: k, px: 18 }) + '</span>' +
           '<span>' + esc(S[k]) + '</span>' +
           '<span class="count" data-count-status="' + k + '"></span>';
         statusesEl.appendChild(label);
       });
+      var sizeHead = document.createElement('div');
+      sizeHead.className = 'group';
+      sizeHead.textContent = 'Значимост (размер на символа)';
+      statusesEl.appendChild(sizeHead);
+      var sig = document.createElement('div');
+      sig.className = 'sig';
+      sig.innerHTML =
+        '<span class="sig-item">' + symbolSvg({ shape: 'circle', color: '#4a4f55', ink: '#fff', status: 'active', px: 24 }) +
+          '<span>голямо европейско значение</span></span>' +
+        '<span class="sig-item">' + symbolSvg({ shape: 'circle', color: '#4a4f55', ink: '#fff', status: 'active', px: 16 }) +
+          '<span>значимо за държавата</span></span>';
+      statusesEl.appendChild(sig);
 
       catsEl.addEventListener('change', function (e) {
         var k = e.target.getAttribute('data-cat');
