@@ -384,9 +384,15 @@
 
       // Политическа карта: реалните граници идват от онлайн подложката CARTO (без надписи),
       // а българските имена се поставят отгоре.
+      // Ключ за CARTO: растерните плочки изискват ключ от 25 септември 2026 г.
+      // Ключът е видим за всеки в публичния код, затова го ограничете по домейн в CARTO Basemaps.
+      var CARTO_KEY = 'cb1_4d5v_1_516c00cbef879c487208e314';
+      function cartoUrl(style) {
+        return 'https://basemaps.cartocdn.com/' + style + '/{z}/{x}/{y}{r}.png?key=' + CARTO_KEY;
+      }
+
       function buildPolitical() {
-        var tiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
-          subdomains: 'abcd',
+        var tiles = L.tileLayer(cartoUrl('rastertiles/light_nolabels'), {
           maxZoom: 19,
           attribution: '&copy; OpenStreetMap contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
         });
@@ -451,8 +457,7 @@
         },
         {
           id: 'carto', name: 'CARTO Voyager',
-          layer: L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-            subdomains: 'abcd',
+          layer: L.tileLayer(cartoUrl('rastertiles/voyager'), {
             maxZoom: 19,
             attribution: '&copy; OpenStreetMap contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
           })
